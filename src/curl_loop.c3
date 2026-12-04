@@ -69,16 +69,18 @@ fn PoolEntry* acquire(EventLoop* loop) @private
 
 fn void release(EventLoop* loop, PoolEntry* entry) @private
 {
-	if (loop.pool_size > MAX_POOL_SIZE)
+	if (loop.pool_size >= MAX_POOL_SIZE)
 	{
 		curl::easy_cleanup(entry.handle);
 		entry.response_buf.free();
 		alloc::free(mem, entry);
+		return;
 	}
 
 	curl::easy_reset(entry.handle);
 	entry.next = loop.pool;
 	loop.pool = entry;
+	loop.pool_size++;
 	entry.response_buf.clear();
 	entry.callback = null;
 	entry.custom = null;

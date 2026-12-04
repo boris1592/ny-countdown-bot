@@ -10,7 +10,7 @@ struct Bot
 {
 	String token;
 	EventLoop* loop;
-	long largset_update_id;
+	long largest_update_id;
 	bool did_stop;
 
 	UserData* user_data;
@@ -21,7 +21,7 @@ fn void Bot.init(&self, String token, EventLoop* loop, UserData* user_data, Mess
 {
 	self.token = token;
 	self.loop = loop;
-	self.largset_update_id = 0;
+	self.largest_update_id = 0;
 	self.did_stop = false;
 
 	self.user_data = user_data;
@@ -97,7 +97,7 @@ fn void on_update(Curl* handle, CurlResult code, String response, Bot* bot) @pri
 
 	CurlMResult res = curl_loop::@do_request(bot.loop, (RequestDoneFn)&on_update, bot ; Curl* new_handle)
 	{
-		telegram_api::get_updates(new_handle, bot.token, bot.largset_update_id + 1);
+		telegram_api::get_updates(new_handle, bot.token, bot.largest_update_id + 1);
 	};
 	if (res != CurlMResult.OK) log::error("Got a non-OK code from curl while trying to get updates: %s", res);
 }
@@ -126,15 +126,18 @@ fn void on_message_response(Curl* handle, CurlResult code, String response, Mess
 		return;
 	}
 
-	Message? msg = telegram_api::unmarshal_response(response, Message);
-	if (catch err = msg)
+	@pool()
 	{
-		log::error("Got an error unmarshalling message: %s", err);
-		return;
-	}
+		Message? msg = telegram_api::unmarshal_response(response, Message);
+		if (catch err = msg)
+		{
+			log::error("Got an error unmarshalling message: %s", err);
+			return;
+		}
 
-	if (!callback.handler) return;
-	callback.handler(msg, callback.bot);
+		if (!callback.handler) return;
+		callback.handler(msg, callback.bot);
+	};
 }
 
 fn void? handle_updates(Bot* bot, String body) @private => @pool()
@@ -142,7 +145,7 @@ fn void? handle_updates(Bot* bot, String body) @private => @pool()
 	Update[] resp = telegram_api::unmarshal_response(body, Update[])!;
 	foreach (update : resp)
 	{
-		bot.largset_update_id = max(bot.largset_update_id, update.update_id);
+		bot.largest_update_id = max(bot.largest_update_id, update.update_id);
 		bot.handler(update.message, bot);
 	}
 }

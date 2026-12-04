@@ -32,6 +32,7 @@ fn sz Store.index_of(&self, long chat_id)
 
 fn void Store.add_chat(&self, long chat_id, long message_id)
 {
+	self.need_save = true;
 	sz index = self.index_of(chat_id);
 	if (index >= 0)
 	{
@@ -40,7 +41,6 @@ fn void Store.add_chat(&self, long chat_id, long message_id)
 	}
 
 	self.list.push({ .chat_id = chat_id, .message_id = message_id });
-	self.need_save = true;
 }
 
 fn void Store.remove_chat(&self, long chat_id)
