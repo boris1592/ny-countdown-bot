@@ -61,7 +61,12 @@ fn void? Store.load(&self) => @pool()
 	}
 	defer file.close();
 
-	Chat[] chats = json::unmarshal(tmem, &file, Chat[])!;
+	Chat[]? chats = json::unmarshal(tmem, &file, Chat[]);
+	if (catch err = chats)
+	{
+		log::error("Failed to parse %s: %s", FILE_NAME, err);
+		return;
+	}
 	self.list.push_all(chats);
 }
 

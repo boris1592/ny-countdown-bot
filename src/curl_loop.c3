@@ -58,7 +58,7 @@ fn PoolEntry* acquire(EventLoop* loop) @private
 		return entry;
 	}
 
-	PoolEntry* entry = alloc::alloc(mem, PoolEntry);
+	PoolEntry* entry = alloc::new(mem, PoolEntry);
 	entry.handle = curl::easy_init();
 	entry.next = null;
 	entry.response_buf.init(mem);
