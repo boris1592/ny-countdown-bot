@@ -1,0 +1,10 @@
+.c3fmt
+.dockerignore
+.env
+.git
+.gitignore
+build/
+Dockerfile
+docs/
+LICENSE
+README.md
