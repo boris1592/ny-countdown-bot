@@ -111,6 +111,7 @@ fn String format_message(Time now) @private
 		out.append_string(part);
 	}
 
+	out.append_string(".");
 	return out.str_view();
 }
 
