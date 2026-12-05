@@ -32,7 +32,7 @@ fn void Bot.stop(&self) => self.did_stop = true;
 
 fn CurlMResult run(Bot* bot)
 {
-	return curl_loop::@do_request(bot.loop, (RequestDoneFn)&on_update, bot ; Curl* handle)
+	return curl_loop::@do_request(bot.loop, &on_update, bot ; Curl* handle)
 	{
 		telegram_api::get_updates(handle, bot.token, 0);
 	};
@@ -47,7 +47,7 @@ struct MessageCallback @private
 fn CurlMResult send_message(Bot* bot, long chat_id, String message, MessageHandleFn on_sent)
 {
 	MessageCallback* callback = alloc::new(mem, MessageCallback, { .bot = bot, .handler = on_sent });
-	CurlMResult code = curl_loop::@do_request(bot.loop, (RequestDoneFn)&on_message_response, callback ; Curl* handle)
+	CurlMResult code = curl_loop::@do_request(bot.loop, &on_message_response, callback ; Curl* handle)
 	{
 		telegram_api::send_message(handle, bot.token, chat_id, message);
 	};
@@ -58,7 +58,7 @@ fn CurlMResult send_message(Bot* bot, long chat_id, String message, MessageHandl
 fn CurlMResult edit_message(Bot* bot, long chat_id, long message_id, String message, MessageHandleFn on_edited)
 {
 	MessageCallback* callback = alloc::new(mem, MessageCallback, { .bot = bot, .handler = on_edited });
-	CurlMResult code = curl_loop::@do_request(bot.loop, (RequestDoneFn)&on_message_response, callback ; Curl* handle)
+	CurlMResult code = curl_loop::@do_request(bot.loop, &on_message_response, callback ; Curl* handle)
 	{
 		telegram_api::edit_message(handle, bot.token, chat_id, message_id, message);
 	};
@@ -66,8 +66,9 @@ fn CurlMResult edit_message(Bot* bot, long chat_id, long message_id, String mess
 	return code;
 }
 
-fn void on_update(Curl* handle, CurlResult code, String response, Bot* bot) @private
+fn void on_update(Curl* handle, CurlResult code, String response, void* user_data) @private
 {
+	Bot* bot = user_data;
 	if (code != CurlResult.OK)
 	{
 		log::error("Got a non-OK code from curl after trying to get updates: %s", code);
@@ -95,15 +96,16 @@ fn void on_update(Curl* handle, CurlResult code, String response, Bot* bot) @pri
 
 	if (bot.did_stop) return;
 
-	CurlMResult res = curl_loop::@do_request(bot.loop, (RequestDoneFn)&on_update, bot ; Curl* new_handle)
+	CurlMResult res = curl_loop::@do_request(bot.loop, &on_update, bot ; Curl* new_handle)
 	{
 		telegram_api::get_updates(new_handle, bot.token, bot.largest_update_id + 1);
 	};
 	if (res != CurlMResult.OK) log::error("Got a non-OK code from curl while trying to get updates: %s", res);
 }
 
-fn void on_message_response(Curl* handle, CurlResult code, String response, MessageCallback* callback) @private
+fn void on_message_response(Curl* handle, CurlResult code, String response, void* user_data) @private
 {
+	MessageCallback* callback = user_data;
 	defer alloc::free(mem, callback);
 
 	if (code != CurlResult.OK)
